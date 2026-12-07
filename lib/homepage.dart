@@ -6,7 +6,6 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:frontier_trial/object_painter.dart';
 import 'package:frontier_trial/profile_screen.dart';
 import 'package:google_mlkit_object_detection/google_mlkit_object_detection.dart';
 import 'package:image_picker/image_picker.dart';
@@ -69,6 +68,7 @@ class _HomePageState extends State<HomePage> {
   // }
   Future<void> saveImageToFirebase(BuildContext context) async {
     var connectivityResult = await Connectivity().checkConnectivity();
+    connectivityResult = await ConnectivityResult.none;
     if (connectivityResult == ConnectivityResult.none) {
       // No internet connection
       print('No internet connection');
@@ -227,107 +227,130 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-            Expanded(
-              child: Column(
-                children: <Widget>[
-                  Align(
-                      alignment: Alignment.topRight,
-                      child: IconButton(
-                          onPressed: () {
-                            // getImageFromCamera();
-                            //navitage to old photos page
-                            Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (context) =>
-                                        const ProfileScreen()));
-                          },
-                          icon: Container(
-                            decoration: BoxDecoration(
-                              color: Colors.transparent,
-                              borderRadius: BorderRadius.circular(50),
-                              border: Border.all(color: Colors.black, width: 2),
-                            ),
-                            child: const Icon(
-                              Icons.person_2_rounded,
-                              size: 40,
-                              color: Colors.black,
-                            ),
-                          ))),
-                  Text(
-                    _recognitions ?? "",
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  _image != null
-                      ? Center(
-                          child: FittedBox(
-                            child: SizedBox(
-                              width: image.width.toDouble(),
-                              height: image.width.toDouble(),
-                              child: CustomPaint(
-                                painter: ObjectPainter(
-                                    objectList: objects, imageFile: image),
-                              ),
-                            ),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Align(
+                    alignment: Alignment.topRight,
+                    child: IconButton(
+                        onPressed: () {
+                          // getImageFromCamera();
+                          //navitage to old photos page
+                          Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                  builder: (context) => const ProfileScreen()));
+                        },
+                        icon: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(50),
+                            border: Border.all(color: Colors.black, width: 2),
                           ),
-                        )
-                      : SvgPicture.asset(
-                          'assets/images/cow_head.svg',
-                          width: 400,
-                          height: 600,
+                          child: const Icon(
+                            Icons.person_2_rounded,
+                            size: 40,
+                            color: Colors.black,
+                          ),
+                        ))),
+                Text(
+                  _recognitions ?? "",
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                _image != null
+                    ? Center(
+                        child: FittedBox(
+                          child: SizedBox(
+                            width: 300,
+                            height: 300,
+                            child: Image.file(_image!),
+                          ),
                         ),
-                  isCow != null
-                      ? ElevatedButton(
-                          onPressed: () {
-                            if (isCow == true) {
-                              saveImageToFirebase(context);
-                            } else {
-                              setState(() {
-                                _image = null;
-                                _recognitions = null;
-                                isCow = null;
-                              });
-                            }
-                          },
-                          child: Text(
-                              isCow == true
-                                  ? 'Upload Cow Image'
-                                  : 'Clear Image',
-                              style: const TextStyle(color: Colors.white)))
-                      : const Text("Please select an option below"),
-                ],
-              ),
+                      )
+                    : SvgPicture.asset(
+                        'assets/images/cow_head.svg',
+                        width: MediaQuery.of(context).size.width * .5,
+                        height: MediaQuery.of(context).size.height * 0.5,
+                      ),
+                isCow != null
+                    ? ElevatedButton(
+                        onPressed: () {
+                          if (isCow == true) {
+                            saveImageToFirebase(context);
+                          } else {
+                            setState(() {
+                              _image = null;
+                              _recognitions = null;
+                              isCow = null;
+                            });
+                          }
+                        },
+                        child: Text(
+                            isCow == true ? 'Upload Cow Image' : 'Clear Image',
+                            style: const TextStyle(color: Colors.white)))
+                    : const Text("Please select an option below"),
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                            onPressed: () {
+                              getImageFromCamera();
+                            },
+                            child: const Text(
+                              'Camera',
+                              style: TextStyle(color: Colors.white),
+                            )),
+                      ),
+                      const SizedBox(
+                        width: 10,
+                      ),
+                      Expanded(
+                        child: ElevatedButton(
+                            onPressed: () {
+                              getImageFromGallery();
+                            },
+                            child: const Text(
+                              'Gallery',
+                              style: TextStyle(color: Colors.white),
+                            )),
+                      ),
+                    ],
+                  ),
+                )
+              ],
             ),
           ],
         ),
       ),
       //make a bottom navigation bar with three icons
-      bottomNavigationBar: BottomNavigationBar(
-        items: const <BottomNavigationBarItem>[
-          BottomNavigationBarItem(
-            icon: Icon(Icons.camera_alt),
-            label: 'Camera',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.photo),
-            label: 'Gallery',
-          ),
-        ],
-        onTap: (int index) {
-          if (index == 0) {
-            getImageFromCamera();
-          } else if (index == 1) {
-            getImageFromGallery();
-          }
-        },
-      ),
-      // floatingActionButton: GestureDetector(
-      //   onLongPress: () => getImageFromCamera(),
-      //   child: FloatingActionButton(
-      //     onPressed: getImageFromGallery,
-      //     tooltip: 'Pick Image',
-      //     child: const Icon(Icons.add_a_photo),
-      //   ),
+      // bottomNavigationBar: BottomNavigationBar(
+      //   selectedLabelStyle: TextStyle(color: Colors.black),
+      //   unselectedLabelStyle: TextStyle(color: Colors.black),
+      //   items: const <BottomNavigationBarItem>[
+      //     BottomNavigationBarItem(
+      //       icon: Icon(
+      //         Icons.camera_alt,
+      //         color: Colors.black,
+      //       ),
+      //       label: 'Camera',
+      //     ),
+      //     BottomNavigationBarItem(
+      //       icon: Icon(
+      //         Icons.photo,
+      //         color: Colors.black,
+      //       ),
+      //       label: 'Gallery',
+      //     ),
+      //   ],
+      //   onTap: (int index) {
+      //     if (index == 0) {
+      //       getImageFromCamera();
+      //     } else if (index == 1) {
+      //       getImageFromGallery();
+      //     }
+      //   },
       // ),
     );
   }

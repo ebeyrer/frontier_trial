@@ -19,7 +19,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
         title: 'Is This a Cow?',
         theme: ThemeData(
-          primaryColor: Colors.white, // Set the primary color to white
+          primaryColor: Colors.white,
           colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
           elevatedButtonTheme: ElevatedButtonThemeData(
             style: ButtonStyle(

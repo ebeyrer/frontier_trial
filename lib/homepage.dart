@@ -68,7 +68,6 @@ class _HomePageState extends State<HomePage> {
   // }
   Future<void> saveImageToFirebase(BuildContext context) async {
     var connectivityResult = await Connectivity().checkConnectivity();
-    connectivityResult = await ConnectivityResult.none;
     if (connectivityResult == ConnectivityResult.none) {
       // No internet connection
       print('No internet connection');

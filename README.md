@@ -33,7 +33,6 @@ Flutter, Dart, Google ML Kit, TensorFlow Lite, Firebase Authentication, Firebase
 
 ## Known limits
 
-This is a 5-day prototype, and it stays as it was at the end of the challenge.
+This is a 5-day prototype. Apart from one later bug fix (a debug line that forced offline mode), it stays as it was at the end of the challenge.
 
-- A debug line in `saveImageToFirebase` forces the offline path. Thus, photos save on the device only.
 - The "upload all" button for the photos on the device is not built.

@@ -48,8 +48,8 @@ class PlatformCowDetector implements CowDetector {
   Future<DetectionResult> detect(XFile photo, Uint8List bytes) async {
     final detector = await (_detector ??= _load());
     final stopwatch = Stopwatch()..start();
-    final objects =
-        await detector.processImage(InputImage.fromFilePath(photo.path));
+    final objects = await detector
+        .processImage(InputImage.fromFilePath(await _filePath(photo, bytes)));
     stopwatch.stop();
 
     final image = await decodeImageFromList(bytes);
@@ -73,6 +73,19 @@ class PlatformCowDetector implements CowDetector {
       elapsed: stopwatch.elapsed,
       runtime: 'ML Kit on device',
     );
+  }
+
+  /// ML Kit reads the photo from disk. Photos from the camera and gallery
+  /// are already files; the bundled samples are only bytes in memory, so
+  /// write those to a temporary file first.
+  Future<String> _filePath(XFile photo, Uint8List bytes) async {
+    if (photo.path.isNotEmpty && await File(photo.path).exists()) {
+      return photo.path;
+    }
+    final name = photo.name.isEmpty ? 'photo.jpg' : basename(photo.name);
+    final file = File('${(await getTemporaryDirectory()).path}/$name');
+    await file.writeAsBytes(bytes, flush: true);
+    return file.path;
   }
 
   @override

@@ -10,7 +10,7 @@ import 'package:frontier_trial/profile_screen.dart';
 import 'package:google_mlkit_object_detection/google_mlkit_object_detection.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:connectivity/connectivity.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 
 import 'package:path/path.dart';
 
@@ -67,8 +67,8 @@ class _HomePageState extends State<HomePage> {
   // }
   // }
   Future<void> saveImageToFirebase(BuildContext context) async {
-    var connectivityResult = await Connectivity().checkConnectivity();
-    if (connectivityResult == ConnectivityResult.none) {
+    final connectivityResults = await Connectivity().checkConnectivity();
+    if (connectivityResults.contains(ConnectivityResult.none)) {
       // No internet connection
       print('No internet connection');
       await saveImageToLocal(context);

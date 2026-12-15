@@ -8,16 +8,16 @@ class WidgetTree extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: StreamBuilder(
-          stream: Auth().authStateChanges,
-          builder: (BuildContext context, snapshot) {
-            if (snapshot.hasData) {
-              return const HomePage();
-            } else {
-              return const LoginPage();
-            }
-          }),
-    );
+    // Each page sets its own safe area so its background reaches the
+    // screen edges.
+    return StreamBuilder(
+        stream: Auth().authStateChanges,
+        builder: (BuildContext context, snapshot) {
+          if (snapshot.hasData) {
+            return const HomePage();
+          } else {
+            return const LoginPage();
+          }
+        });
   }
 }

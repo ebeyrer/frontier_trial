@@ -14,9 +14,19 @@ Future<void> main() async {
     runApp(const MyApp(home: ScannerPage(browserDemo: true)));
     return;
   }
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+  } catch (e) {
+    // Without Firebase there is no sign-in or upload, but the model still
+    // runs on the device, so open the scanner instead of crashing.
+    debugPrint('Firebase did not start, opening the offline scanner: $e');
+    runApp(const MyApp(
+      home: ScannerPage(showSamples: true, badge: 'Offline'),
+    ));
+    return;
+  }
   runApp(const MyApp(home: WidgetTree()));
 }
 

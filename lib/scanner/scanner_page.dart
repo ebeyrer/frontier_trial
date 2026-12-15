@@ -103,9 +103,24 @@ class ScannerPageState extends State<ScannerPage> {
   /// Runs the model on [photo] and shows the result.
   Future<void> analyze(XFile photo, Uint8List bytes) async {
     final run = ++_run;
-    final image = await decodeImageFromList(bytes);
-    final size = Size(image.width.toDouble(), image.height.toDouble());
-    image.dispose();
+    final Size size;
+    try {
+      final image = await decodeImageFromList(bytes);
+      size = Size(image.width.toDouble(), image.height.toDouble());
+      image.dispose();
+    } catch (e) {
+      if (!mounted || run != _run) return;
+      setState(() {
+        _photo = null;
+        _bytes = null;
+        _imageSize = null;
+        _result = null;
+        _error = 'That file could not be read as an image.';
+        _stage = _Stage.error;
+      });
+      return;
+    }
+    if (!mounted || run != _run) return;
     setState(() {
       _photo = photo;
       _bytes = bytes;

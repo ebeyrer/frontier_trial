@@ -83,5 +83,4 @@ class DefaultFirebaseOptions {
     authDomain: 'frontier-trial.firebaseapp.com',
     storageBucket: 'frontier-trial.appspot.com',
   );
-
 }

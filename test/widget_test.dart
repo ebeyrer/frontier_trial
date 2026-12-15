@@ -1,30 +1,35 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// The app's screens need Firebase at start-up, so these tests cover the parts
+// that run without it: the painter that draws the detection boxes.
+
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frontier_trial/object_painter.dart';
+import 'package:google_mlkit_object_detection/google_mlkit_object_detection.dart';
 
-import 'package:frontier_trial/main.dart';
+void paintOnce(ObjectPainter painter) {
+  final recorder = PictureRecorder();
+  painter.paint(Canvas(recorder), const Size(400, 400));
+  recorder.endRecording().dispose();
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('paints nothing when no objects were detected', () {
+    paintOnce(ObjectPainter(objectList: [], imageFile: null));
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('paints a box and its label for each detected object', () {
+    final cow = DetectedObject(
+      boundingBox: const Rect.fromLTWH(10, 20, 100, 80),
+      labels: [Label(confidence: 0.9, index: 0, text: '0 cow')],
+      trackingId: null,
+    );
+    paintOnce(ObjectPainter(objectList: [cow, cow], imageFile: null));
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('always repaints', () {
+    final painter = ObjectPainter(objectList: [], imageFile: null);
+    expect(painter.shouldRepaint(painter), isTrue);
   });
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -20,6 +21,19 @@ class FakeDetector implements CowDetector {
 
   @override
   Future<DetectionResult> detect(XFile photo, Uint8List bytes) async => result;
+
+  @override
+  void dispose() {}
+}
+
+/// A detector that never answers, like a stuck native call.
+class HangingDetector implements CowDetector {
+  @override
+  Future<void> warmUp() async {}
+
+  @override
+  Future<DetectionResult> detect(XFile photo, Uint8List bytes) =>
+      Completer<DetectionResult>().future;
 
   @override
   void dispose() {}
@@ -160,13 +174,18 @@ void main() {
 
   group('ScannerPage', () {
     Future<ScannerPageState> pump(WidgetTester tester, CowDetector detector,
-        {bool browserDemo = false}) async {
+        {bool browserDemo = false, bool? showSamples, String? badge}) async {
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(MaterialApp(
         theme: cowSpotterTheme(),
-        home: ScannerPage(detector: detector, browserDemo: browserDemo),
+        home: ScannerPage(
+          detector: detector,
+          browserDemo: browserDemo,
+          showSamples: showSamples,
+          badge: badge,
+        ),
       ));
       return tester.state<ScannerPageState>(find.byType(ScannerPage));
     }
@@ -181,6 +200,22 @@ void main() {
       await pump(tester, FakeDetector(resultWith(const [])), browserDemo: true);
       expect(find.text('Try a sample'), findsOneWidget);
       expect(find.text('Web demo'), findsOneWidget);
+    });
+
+    testWidgets('hides the samples on the signed-in phone screen',
+        (tester) async {
+      await pump(tester, FakeDetector(resultWith(const [])));
+      expect(find.text('Try a sample'), findsNothing);
+      expect(find.text('Web demo'), findsNothing);
+    });
+
+    testWidgets('can show the samples and a badge outside the browser',
+        (tester) async {
+      await pump(tester, FakeDetector(resultWith(const [])),
+          showSamples: true, badge: 'Guest');
+      expect(find.text('Try a sample'), findsOneWidget);
+      expect(find.text('Guest'), findsOneWidget);
+      expect(find.text('Web demo'), findsNothing);
     });
 
     testWidgets('shows a cow verdict with a labelled box', (tester) async {
@@ -210,6 +245,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('No cow here'), findsOneWidget);
       expect(find.text('New photo'), findsOneWidget);
+    });
+
+    testWidgets('shows an error when the model does not answer',
+        (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: cowSpotterTheme(),
+        home: ScannerPage(
+          detector: HangingDetector(),
+          timeout: const Duration(seconds: 5),
+        ),
+      ));
+      final state = tester.state<ScannerPageState>(find.byType(ScannerPage));
+      // Decoding the image needs real async work; the timeout runs on the
+      // test clock.
+      final analyzing = state.analyze(XFile.fromData(_png), _png);
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)));
+      await tester.pump();
+      expect(find.text('Looking for cows…'), findsWidgets);
+
+      await tester.pump(const Duration(seconds: 6));
+      await analyzing;
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('did not answer within 5 seconds'),
+          findsOneWidget);
     });
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,20 +31,34 @@ class ScannerPage extends StatefulWidget {
     super.key,
     this.detector,
     this.browserDemo = false,
+    bool? showSamples,
+    this.badge,
     this.onSaveCow,
     this.actions = const [],
-  });
+    this.timeout = const Duration(seconds: 60),
+  }) : showSamples = showSamples ?? browserDemo;
 
   /// Defaults to the detector for the current platform.
   final CowDetector? detector;
 
-  /// Shows the sample pictures and the browser demo notes.
+  /// Shows the browser demo notes and the "Web demo" badge.
   final bool browserDemo;
+
+  /// Shows the bundled sample pictures. On by default in the browser demo.
+  final bool showSamples;
+
+  /// A short label next to the title, such as "Guest". The browser demo
+  /// shows "Web demo" when this is not set.
+  final String? badge;
 
   /// Called when the user saves a photo with a cow in it.
   final Future<void> Function(BuildContext context, XFile photo)? onSaveCow;
 
   final List<Widget> actions;
+
+  /// How long to wait for the model before showing an error instead of the
+  /// progress bar. The browser's first run also downloads the runtime.
+  final Duration timeout;
 
   @override
   State<ScannerPage> createState() => ScannerPageState();
@@ -130,11 +146,20 @@ class ScannerPageState extends State<ScannerPage> {
       _stage = _Stage.analyzing;
     });
     try {
-      final result = await _detector.detect(photo, bytes);
+      final result =
+          await _detector.detect(photo, bytes).timeout(widget.timeout);
       if (!mounted || run != _run) return;
       setState(() {
         _result = result;
         _stage = _Stage.result;
+      });
+    } on TimeoutException {
+      if (!mounted || run != _run) return;
+      setState(() {
+        _error = 'The model did not answer within '
+            '${widget.timeout.inSeconds} seconds. Try again, or try another '
+            'photo.';
+        _stage = _Stage.error;
       });
     } catch (e) {
       if (!mounted || run != _run) return;
@@ -183,7 +208,9 @@ class ScannerPageState extends State<ScannerPage> {
           child: LayoutBuilder(builder: (context, constraints) {
             final wide = constraints.maxWidth >= 920;
             final header = _Header(
-              browserDemo: widget.browserDemo,
+              badge: widget.badge ?? (widget.browserDemo ? 'Web demo' : null),
+              badgeIcon:
+                  widget.browserDemo ? Icons.language : Icons.person_outline,
               actions: widget.actions,
             );
             final stage = _StageCard(
@@ -202,7 +229,7 @@ class ScannerPageState extends State<ScannerPage> {
               browserDemo: widget.browserDemo,
               saving: _saving,
               onSave: widget.onSaveCow == null ? null : _save,
-              onSample: _trySample,
+              onSample: widget.showSamples ? _trySample : null,
             );
 
             if (wide) {
@@ -250,9 +277,11 @@ class ScannerPageState extends State<ScannerPage> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.browserDemo, required this.actions});
+  const _Header(
+      {required this.badge, required this.badgeIcon, required this.actions});
 
-  final bool browserDemo;
+  final String? badge;
+  final IconData badgeIcon;
   final List<Widget> actions;
 
   @override
@@ -281,11 +310,11 @@ class _Header extends StatelessWidget {
           letterSpacing: -.3,
         ),
       ),
-      if (browserDemo) ...[
+      if (badge case final badge?) ...[
         const SizedBox(width: 10),
-        const Flexible(
+        Flexible(
           flex: 10,
-          child: _Pill(icon: Icons.language, label: 'Web demo'),
+          child: _Pill(icon: badgeIcon, label: badge),
         ),
       ],
       const Spacer(),
@@ -587,7 +616,9 @@ class _SidePanel extends StatelessWidget {
   final bool browserDemo;
   final bool saving;
   final VoidCallback? onSave;
-  final void Function(SamplePhoto) onSample;
+
+  /// Shows the sample pictures when set.
+  final void Function(SamplePhoto)? onSample;
 
   @override
   Widget build(BuildContext context) {
@@ -609,7 +640,7 @@ class _SidePanel extends StatelessWidget {
           const SizedBox(height: 14),
           _ScoresCard(result: result),
         ],
-        if (browserDemo) ...[
+        if (onSample != null) ...[
           const SizedBox(height: 14),
           _SamplesCard(
             onSample: stage == _Stage.analyzing ? null : onSample,
@@ -739,8 +770,10 @@ class _ErrorCard extends StatelessWidget {
         Row(children: [
           Icon(Icons.error_outline, color: Theme.of(context).colorScheme.error),
           const SizedBox(width: 8),
-          Text('The model could not run',
-              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Expanded(
+            child: Text('The model could not run',
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          ),
         ]),
         const SizedBox(height: 8),
         Text(message, style: text.bodySmall?.copyWith(color: Colors.black54)),

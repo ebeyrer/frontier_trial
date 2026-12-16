@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:frontier_trial/auth.dart';
+import 'package:frontier_trial/scanner/scanner_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -70,29 +71,65 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
+  Widget _guestButton() {
+    return OutlinedButton.icon(
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                const ScannerPage(showSamples: true, badge: 'Guest'),
+          ),
+        );
+      },
+      icon: const Icon(Icons.photo_camera_outlined),
+      label: const Text('Try it without an account'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final error = errorMessage ?? '';
     return Scaffold(
-        body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            SvgPicture.asset(
-              'assets/images/frontiersMarketLogo.svg',
-              width: 300,
-              height: 200,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(8.0),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                SvgPicture.asset(
+                  'assets/images/frontiersMarketLogo.svg',
+                  width: 300,
+                  height: 200,
+                ),
+                _entryField('Email', _emailController),
+                _entryField('Password', _passwordController),
+                _submitButton(),
+                _loginOrRegisterButton(),
+                if (error.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      error,
+                      textAlign: TextAlign.center,
+                      style:
+                          TextStyle(color: Theme.of(context).colorScheme.error),
+                    ),
+                  ),
+                const SizedBox(height: 24),
+                _guestButton(),
+                const SizedBox(height: 6),
+                const Text(
+                  'Check photos for cows on this phone. Sign in to save them.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.black54),
+                ),
+              ],
             ),
-            _entryField('Email', _emailController),
-            _entryField('Password', _passwordController),
-            _submitButton(),
-            _loginOrRegisterButton(),
-            Container(
-                color: Colors.red, height: 30, child: Text(errorMessage ?? "")),
-          ],
+          ),
         ),
       ),
-    ));
+    );
   }
 }
